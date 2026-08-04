@@ -1,3 +1,4 @@
+// Language code mapping for Web Speech API
 export const languageVoiceMap = {
   English: "en-US",
   Hindi: "hi-IN",
@@ -7,33 +8,52 @@ export const languageVoiceMap = {
   Spanish: "es-ES",
   French: "fr-FR",
   German: "de-DE",
-  Japanese: "ja-JP"
+  Japanese: "ja-JP",
 };
 
-export function speakText(text, language = "English") {
-  if (!("speechSynthesis" in window)) {
-    console.warn("Speech synthesis is not supported in this browser.");
-    return;
-  }
+// Voices load asynchronously in most browsers — wait for them
+function getVoices() {
+  return new Promise((resolve) => {
+    const voices = window.speechSynthesis.getVoices();
+    if (voices.length > 0) {
+      resolve(voices);
+      return;
+    }
+    // Voices not yet loaded — wait for the event
+    window.speechSynthesis.addEventListener(
+      "voiceschanged",
+      () => resolve(window.speechSynthesis.getVoices()),
+      { once: true }
+    );
+    // Safety timeout fallback after 2s
+    setTimeout(() => resolve(window.speechSynthesis.getVoices()), 2000);
+  });
+}
+
+export async function speakText(text, language = "English") {
+  if (!("speechSynthesis" in window) || !text) return;
 
   window.speechSynthesis.cancel();
-  const speech = new SpeechSynthesisUtterance(text);
+
   const targetLangCode = languageVoiceMap[language] || "en-US";
-  speech.lang = targetLangCode;
+  const langPrefix = targetLangCode.split("-")[0];
 
-  const voices = window.speechSynthesis.getVoices();
-  const langPrefix = targetLangCode.slice(0, 2);
+  const voices = await getVoices();
 
-  // Find exact voice match or matching language prefix voice
+  // Priority: exact locale → language prefix → any available voice
   const matchingVoice =
-    voices.find(v => v.lang === targetLangCode || v.lang.replace('_', '-').startsWith(targetLangCode)) ||
-    voices.find(v => v.lang.startsWith(langPrefix));
+    voices.find((v) => v.lang.replace("_", "-") === targetLangCode) ||
+    voices.find((v) => v.lang.replace("_", "-").startsWith(langPrefix)) ||
+    voices.find((v) => v.lang.startsWith(langPrefix));
+
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.lang = targetLangCode;
+  speech.rate = 0.92;
+  speech.pitch = 1.0;
 
   if (matchingVoice) {
     speech.voice = matchingVoice;
   }
 
-  speech.rate = 0.95;
-  speech.pitch = 1.0;
   window.speechSynthesis.speak(speech);
 }

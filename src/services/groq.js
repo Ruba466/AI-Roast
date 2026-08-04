@@ -2,21 +2,29 @@ import Groq from "groq-sdk";
 import { USE_FAKE_AI } from "../config/config";
 import fakeRoasts from "../data/fakeRoasts";
 
-export async function generateRoast(userInput, level, personality, language = "English") {
+export async function generateRoast(
+  userInput,
+  level,
+  personality,
+  outputLanguage = "English",
+  inputLanguage = "Auto-detect"
+) {
   const apiKey = import.meta.env.VITE_GROQ_API_KEY;
 
   // Fallback to pre-written roasts if USE_FAKE_AI is active or no API key is set
   if (USE_FAKE_AI || !apiKey || apiKey.trim() === "" || apiKey === "your_groq_api_key_here") {
-    await new Promise(resolve => setTimeout(resolve, 800));
+    await new Promise((resolve) => setTimeout(resolve, 800));
     return fakeRoasts[Math.floor(Math.random() * fakeRoasts.length)];
   }
 
-  const groq = new Groq({
-    apiKey: apiKey,
-    dangerouslyAllowBrowser: true,
-  });
+  const groq = new Groq({ apiKey, dangerouslyAllowBrowser: true });
 
-  const langInstructions = {
+  const inputContext =
+    inputLanguage === "Auto-detect"
+      ? "The user's input language may be anything — detect it automatically."
+      : `The user's input is written in ${inputLanguage}.`;
+
+  const outputInstructions = {
     English: "Respond in English.",
     Hindi: "Respond in Hindi (Devanagari script: हिन्दी).",
     Hinglish: "Respond in Hinglish (Hindi words written in English/Latin alphabet, e.g. 'Bhai tu rehne de, teri koi aukaat nahi').",
@@ -28,7 +36,7 @@ export async function generateRoast(userInput, level, personality, language = "E
     Japanese: "Respond in Japanese (日本語).",
   };
 
-  const languageGuide = langInstructions[language] || `Respond in ${language}.`;
+  const outputGuide = outputInstructions[outputLanguage] || `Respond in ${outputLanguage}.`;
 
   const completion = await groq.chat.completions.create({
     model: "llama-3.3-70b-versatile",
@@ -37,15 +45,16 @@ export async function generateRoast(userInput, level, personality, language = "E
         role: "system",
         content: `You are ${personality.prompt}.
 
-IMPORTANT: The user may write their input in any language, but you MUST ALWAYS write your roast response ONLY in ${language}. Never mirror or use the input language in your response. The output language is strictly ${language}, no matter what.
+${inputContext}
+CRITICAL: No matter what language the user writes in, you MUST ALWAYS respond ONLY in ${outputLanguage}. Never use any other language in your output.
 
 Roast Level: ${level}
-Output Language: ${language}
+Output Language: ${outputLanguage}
 
 Rules:
-- ${languageGuide}
-- ALWAYS respond in ${language} regardless of what language the user wrote in.
-- Keep it funny, witty, and sharp, matching the humor style of ${language}.
+- ${outputGuide}
+- ALWAYS respond in ${outputLanguage} regardless of input language.
+- Keep it funny, witty, and sharp, matching the humor style of ${outputLanguage}.
 - Never use offensive or hateful language.
 - Maximum 40 words.
 - Roast the user based on the meaning of what they typed.`,

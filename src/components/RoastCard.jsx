@@ -1,13 +1,13 @@
 import { useRef, useState } from "react";
 import ActionButton from "./ActionButton";
-import { downloadRoast } from "../utils/downloadRoast";
+import ShareMenu from "./ShareMenu";
 import { speakText } from "../utils/speech";
 
-function RoastCard({ roast, personality, level, language, favorites = [], toggleFavorite }) {
+function RoastCard({ roast, userInput, personality, level, outputLanguage, favorites = [], toggleFavorite }) {
   const cardRef = useRef();
   const [copied, setCopied] = useState(false);
 
-  const isFavorite = favorites.some(f => f.roast === roast);
+  const isFavorite = favorites.some((f) => f.roast === roast);
 
   function copyRoast() {
     navigator.clipboard.writeText(roast);
@@ -16,13 +16,15 @@ function RoastCard({ roast, personality, level, language, favorites = [], toggle
   }
 
   function speakRoast() {
-    speakText(roast, language);
+    speakText(roast, outputLanguage);
   }
 
   return (
-    <div className="relative group">
+    <div className="relative group h-full">
       {/* Ambient background glow based on personality color */}
-      <div className={`absolute -inset-1 bg-gradient-to-r ${personality?.color || "from-cyan-500 to-indigo-500"} rounded-[28px] opacity-25 group-hover:opacity-40 blur-xl transition-all duration-500`} />
+      <div
+        className={`absolute -inset-1 bg-gradient-to-r ${personality?.color || "from-cyan-500 to-indigo-500"} rounded-[28px] opacity-25 group-hover:opacity-40 blur-xl transition-all duration-500`}
+      />
 
       <div
         ref={cardRef}
@@ -36,7 +38,7 @@ function RoastCard({ roast, personality, level, language, favorites = [], toggle
           transition-all duration-300
         "
       >
-        {/* Top Header info */}
+        {/* Top Header */}
         <div>
           <div className="flex items-center justify-between pb-4 border-b border-white/10">
             <div className="flex items-center gap-3">
@@ -44,16 +46,16 @@ function RoastCard({ roast, personality, level, language, favorites = [], toggle
                 {personality?.emoji || "🔥"}
               </div>
               <div>
-                <h3 className="text-lg font-bold text-white leading-tight flex items-center gap-2">
+                <h3 className="text-lg font-bold text-white leading-tight">
                   {personality?.name || "AI Roaster"}
                 </h3>
                 <div className="flex items-center gap-2 mt-0.5">
                   <span className="text-[11px] font-medium text-cyan-300">
                     {level || "Savage"} Roast
                   </span>
-                  {language && (
-                    <span className="text-[10px] px-2 py-0.2 rounded-full bg-white/10 text-slate-300">
-                      {language}
+                  {outputLanguage && (
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-slate-300">
+                      {outputLanguage}
                     </span>
                   )}
                 </div>
@@ -64,14 +66,17 @@ function RoastCard({ roast, personality, level, language, favorites = [], toggle
             {toggleFavorite && (
               <button
                 type="button"
-                onClick={() => toggleFavorite({
-                  id: Date.now(),
-                  personality,
-                  level,
-                  language,
-                  roast,
-                  time: "Just now"
-                })}
+                onClick={() =>
+                  toggleFavorite({
+                    id: Date.now(),
+                    personality,
+                    level,
+                    outputLanguage,
+                    userInput,
+                    roast,
+                    time: "Just now",
+                  })
+                }
                 className={`
                   p-2.5 rounded-2xl border transition-all duration-200 text-lg
                   ${isFavorite
@@ -109,10 +114,10 @@ function RoastCard({ roast, personality, level, language, favorites = [], toggle
               onClick={speakRoast}
             />
 
-            <ActionButton
-              icon="📸"
-              text="Download"
-              onClick={() => downloadRoast(cardRef)}
+            <ShareMenu
+              roast={roast}
+              userInput={userInput}
+              personality={personality}
             />
           </div>
 

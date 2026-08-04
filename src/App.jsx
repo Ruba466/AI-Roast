@@ -43,15 +43,25 @@ function App() {
             {/* LEFT COLUMN: Input & Controls (Span 7) */}
             <div className="lg:col-span-7 flex flex-col justify-between gap-4">
               
-              {/* Row 1: Language & Roast Level */}
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
-                <div className="sm:col-span-5">
+              {/* Row 1: Input Language, Output Language & Roast Level */}
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                <div className="sm:col-span-4">
                   <LanguageSelector
-                    language={roastEngine.language}
-                    setLanguage={roastEngine.setLanguage}
+                    label="Input Language"
+                    type="input"
+                    language={roastEngine.inputLanguage}
+                    setLanguage={roastEngine.setInputLanguage}
                   />
                 </div>
-                <div className="sm:col-span-7">
+                <div className="sm:col-span-4">
+                  <LanguageSelector
+                    label="Output Language"
+                    type="output"
+                    language={roastEngine.outputLanguage}
+                    setLanguage={roastEngine.setOutputLanguage}
+                  />
+                </div>
+                <div className="sm:col-span-4">
                   <RoastLevel
                     level={roastEngine.level}
                     setLevel={roastEngine.setLevel}
@@ -86,9 +96,10 @@ function App() {
               ) : (
                 <RoastCard
                   roast={roastEngine.roast}
+                  userInput={roastEngine.lastInput}
                   personality={roastEngine.personality}
                   level={roastEngine.level}
-                  language={roastEngine.language}
+                  outputLanguage={roastEngine.outputLanguage}
                   favorites={roastEngine.favorites}
                   toggleFavorite={roastEngine.toggleFavorite}
                 />
