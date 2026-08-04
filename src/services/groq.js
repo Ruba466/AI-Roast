@@ -1,0 +1,61 @@
+import Groq from "groq-sdk";
+import { USE_FAKE_AI } from "../config/config";
+import fakeRoasts from "../data/fakeRoasts";
+
+export async function generateRoast(userInput, level, personality, language = "English") {
+  const apiKey = import.meta.env.VITE_GROQ_API_KEY;
+
+  // Fallback to pre-written roasts if USE_FAKE_AI is active or no API key is set
+  if (USE_FAKE_AI || !apiKey || apiKey.trim() === "" || apiKey === "your_groq_api_key_here") {
+    await new Promise(resolve => setTimeout(resolve, 800));
+    return fakeRoasts[Math.floor(Math.random() * fakeRoasts.length)];
+  }
+
+  const groq = new Groq({
+    apiKey: apiKey,
+    dangerouslyAllowBrowser: true,
+  });
+
+  const langInstructions = {
+    English: "Respond in English.",
+    Hindi: "Respond in Hindi (Devanagari script: हिन्दी).",
+    Hinglish: "Respond in Hinglish (Hindi words written in English/Latin alphabet, e.g. 'Bhai tu rehne de, teri koi aukaat nahi').",
+    Malayalam: "Respond in Malayalam script (മലയാളം). Use funny, authentic Kerala Malayalam humor and expressions.",
+    Manglish: "Respond in Manglish (Malayalam words written in English/Latin alphabet, e.g. 'Nee aaraudeyaa ninnod idokke paranjadh'). Use popular funny Kerala slang.",
+    Spanish: "Respond in Spanish (Español).",
+    French: "Respond in French (Français).",
+    German: "Respond in German (Deutsch).",
+    Japanese: "Respond in Japanese (日本語).",
+  };
+
+  const languageGuide = langInstructions[language] || `Respond in ${language}.`;
+
+  const completion = await groq.chat.completions.create({
+    model: "llama-3.3-70b-versatile",
+    messages: [
+      {
+        role: "system",
+        content: `You are ${personality.prompt}.
+
+IMPORTANT: The user may write their input in any language, but you MUST ALWAYS write your roast response ONLY in ${language}. Never mirror or use the input language in your response. The output language is strictly ${language}, no matter what.
+
+Roast Level: ${level}
+Output Language: ${language}
+
+Rules:
+- ${languageGuide}
+- ALWAYS respond in ${language} regardless of what language the user wrote in.
+- Keep it funny, witty, and sharp, matching the humor style of ${language}.
+- Never use offensive or hateful language.
+- Maximum 40 words.
+- Roast the user based on the meaning of what they typed.`,
+      },
+      {
+        role: "user",
+        content: userInput,
+      },
+    ],
+  });
+
+  return completion.choices[0].message.content;
+}
